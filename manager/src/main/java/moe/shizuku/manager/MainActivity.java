@@ -1,6 +1,6 @@
 package moe.shizuku.manager;
 
-import moe.shizuku.manager.home.HomeActivity;
+import moe.shizuku.manager.home.MiuixHomeActivity;
 
-public class MainActivity extends HomeActivity {
+public class MainActivity extends MiuixHomeActivity {
 }
