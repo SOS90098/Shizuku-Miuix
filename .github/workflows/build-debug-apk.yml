@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - miuix-0.8.0-rc05-build
+      - miuix-0.9.5-rc06-build
     paths:
       - ".github/workflows/build-debug-apk.yml"
       - "manager/src/main/java/moe/shizuku/manager/home/MiuixHome*.kt"
