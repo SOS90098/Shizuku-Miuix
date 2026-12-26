@@ -1,4 +1,4 @@
-name: Build Shizuku Miuix test APK
+name: Build Shizuku Miuix 0.9.5-rc06 UI test APK
 
 on:
   workflow_dispatch:
@@ -7,6 +7,10 @@ on:
       - miuix-0.9.5-rc06-build
     paths:
       - ".github/workflows/build-debug-apk.yml"
+      - "manager/src/main/java/moe/shizuku/manager/home/MiuixHome*.kt"
+      - "manager/src/main/java/moe/shizuku/manager/MainActivity.java"
+      - "manager/build.gradle"
+      - "settings.gradle"
 
 permissions:
   contents: read
@@ -33,24 +37,25 @@ jobs:
       - name: Set up Android SDK tools
         uses: android-actions/setup-android@v4
 
-      - name: Verify source checkout
+      - name: Verify Miuix UI source is wired to launcher
         run: |
-          test -f gradlew
-          test -f manager/build.gradle
-          test -f manager/src/main/AndroidManifest.xml
-          echo "Building first installable baseline APK. Miuix UI overlay will be reapplied after baseline validation."
+          test -f manager/src/main/java/moe/shizuku/manager/home/MiuixHomeScreen.kt
+          test -f manager/src/main/java/moe/shizuku/manager/home/MiuixHomeActivity.kt
+          grep -q 'extends MiuixHomeActivity' manager/src/main/java/moe/shizuku/manager/MainActivity.java
+          grep -q 'miuix-ui-android' manager/build.gradle
+          echo "Miuix Compose home screen is the launcher activity."
 
       - name: Install Android SDK and native build packages
         run: |
           yes | sdkmanager --licenses >/dev/null
           sdkmanager --install \
-            "platforms;android-37.1" \
-            "build-tools;36.0.0" \
+            "platforms;android-37" \
+            "build-tools;37.0.0" \
             "ndk;29.0.13113456" \
             "cmake;3.31.0"
           printf 'sdk.dir=%s\n' "$ANDROID_SDK_ROOT" > local.properties
 
-      - name: Build Debug APK
+      - name: Build Miuix Debug APK
         run: |
           chmod +x ./gradlew
           ./gradlew --no-daemon --stacktrace -PbuildVersionCode=1031 :manager:assembleDebug
@@ -62,12 +67,12 @@ jobs:
           APK="$(find manager/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -print -quit)"
           test -n "$APK"
           ls -lh "$APK"
-          "$ANDROID_SDK_ROOT/build-tools/36.0.0/aapt" dump badging "$APK" | head -n 8
+          "$ANDROID_SDK_ROOT/build-tools/37.0.0/aapt" dump badging "$APK" | head -n 8
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v6
         with:
-          name: shizuku-miuix-first-test-debug-apk
+          name: shizuku-miuix-0.9.5-rc06-ui-debug-apk
           path: manager/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
