@@ -8,7 +8,9 @@ on:
     paths:
       - ".github/workflows/build-debug-apk.yml"
       - "manager/src/main/java/moe/shizuku/manager/home/MiuixHome*.kt"
+      - "manager/src/main/java/moe/shizuku/manager/home/HomeActivity.kt"
       - "manager/src/main/java/moe/shizuku/manager/MainActivity.java"
+      - "manager/src/main/AndroidManifest.xml"
       - "manager/build.gradle"
       - "settings.gradle"
       - "gradle/wrapper/gradle-wrapper.properties"
@@ -63,7 +65,7 @@ jobs:
 
       - name: Verify pinned build environment
         run: |
-          echo "Expected: AGP 8.13.2 / Kotlin 2.2.21 / Gradle 9.2.1 / JDK 21 / Android API 37"
+          echo "Expected: AGP 8.13.2 / Kotlin 2.2.21 / Gradle 9.2.1 / JDK 21 / Android API 36"
           grep 'distributionUrl=' gradle/wrapper/gradle-wrapper.properties
           grep 'com.android.application' settings.gradle
           grep 'org.jetbrains.kotlin.android' settings.gradle
