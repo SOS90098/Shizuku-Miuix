@@ -55,8 +55,8 @@ jobs:
         run: |
           yes | sdkmanager --licenses >/dev/null
           sdkmanager --install \
-            "platforms;android-37" \
-            "build-tools;37.0.0" \
+            "platforms;android-36" \
+            "build-tools;36.0.0" \
             "ndk;29.0.13113456" \
             "cmake;3.31.0"
           printf 'sdk.dir=%s\n' "$ANDROID_SDK_ROOT" > local.properties
@@ -80,7 +80,7 @@ jobs:
           APK="$(find manager/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -print -quit)"
           test -n "$APK"
           ls -lh "$APK"
-          "$ANDROID_SDK_ROOT/build-tools/37.0.0/aapt" dump badging "$APK" | head -n 8
+          "$ANDROID_SDK_ROOT/build-tools/36.0.0/aapt" dump badging "$APK" | head -n 8
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v6
