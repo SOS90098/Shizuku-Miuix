@@ -57,7 +57,7 @@ open class MiuixHomeActivity : HomeActivity() {
             currentGrantedCount = it.data ?: 0
         }
 
-        // The legacy AppBar/RecyclerView host is retained for its existing lifecycle and
+        // Keep the existing Activity lifecycle and ViewModel observers; render the visible home in Miuix Compose.
         // ViewModel wiring, but the visible home surface is now rendered by Miuix Compose.
         supportActionBar?.hide()
         findViewById<View>(R.id.toolbar_container)?.visibility = View.GONE
