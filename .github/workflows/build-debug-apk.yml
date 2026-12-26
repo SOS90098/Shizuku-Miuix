@@ -11,6 +11,8 @@ on:
       - "manager/src/main/java/moe/shizuku/manager/MainActivity.java"
       - "manager/build.gradle"
       - "settings.gradle"
+      - "gradle/wrapper/gradle-wrapper.properties"
+      - "gradlew"
 
 concurrency:
   group: shizuku-miuix-${{ github.ref }}
