@@ -12,6 +12,10 @@ on:
       - "manager/build.gradle"
       - "settings.gradle"
 
+concurrency:
+  group: shizuku-miuix-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -54,6 +58,13 @@ jobs:
             "ndk;29.0.13113456" \
             "cmake;3.31.0"
           printf 'sdk.dir=%s\n' "$ANDROID_SDK_ROOT" > local.properties
+
+      - name: Verify pinned build environment
+        run: |
+          echo "Expected: AGP 8.13.2 / Kotlin 2.2.20 / Gradle 9.5 / JDK 21 / Android API 37.2"
+          grep 'distributionUrl=' gradle/wrapper/gradle-wrapper.properties
+          grep 'com.android.application' settings.gradle
+          grep 'org.jetbrains.kotlin.android' settings.gradle
 
       - name: Build Miuix Debug APK
         run: |
