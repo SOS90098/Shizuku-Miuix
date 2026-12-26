@@ -1,10 +1,10 @@
-name: Build Shizuku Miuix 0.9.5-rc06 UI test APK
+name: Build Shizuku Miuix 0.8.0-rc05 UI test APK
 
 on:
   workflow_dispatch:
   push:
     branches:
-      - miuix-0.9.5-rc06-build
+      - miuix-0.8.0-rc05-build
     paths:
       - ".github/workflows/build-debug-apk.yml"
       - "manager/src/main/java/moe/shizuku/manager/home/MiuixHome*.kt"
@@ -48,14 +48,14 @@ jobs:
           test -f manager/src/main/java/moe/shizuku/manager/home/MiuixHomeScreen.kt
           test -f manager/src/main/java/moe/shizuku/manager/home/MiuixHomeActivity.kt
           grep -q 'extends MiuixHomeActivity' manager/src/main/java/moe/shizuku/manager/MainActivity.java
-          grep -q 'miuix-ui-android' manager/build.gradle
+          grep -q 'miuix-android:0.8.0-rc05' manager/build.gradle
           echo "Miuix Compose home screen is the launcher activity."
 
       - name: Install Android SDK and native build packages
         run: |
           yes | sdkmanager --licenses >/dev/null
           sdkmanager --install \
-            "platforms;android-37.2" \
+            "platforms;android-37" \
             "build-tools;37.0.0" \
             "ndk;29.0.13113456" \
             "cmake;3.31.0"
@@ -63,7 +63,7 @@ jobs:
 
       - name: Verify pinned build environment
         run: |
-          echo "Expected: AGP 8.13.2 / Kotlin 2.2.20 / Gradle 9.5 / JDK 21 / Android API 37.2"
+          echo "Expected: AGP 8.13.2 / Kotlin 2.2.21 / Gradle 9.2.1 / JDK 21 / Android API 37"
           grep 'distributionUrl=' gradle/wrapper/gradle-wrapper.properties
           grep 'com.android.application' settings.gradle
           grep 'org.jetbrains.kotlin.android' settings.gradle
@@ -85,7 +85,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v6
         with:
-          name: shizuku-miuix-0.9.5-rc06-ui-debug-apk
+          name: shizuku-miuix-0.8.0-rc05-ui-debug-apk
           path: manager/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14

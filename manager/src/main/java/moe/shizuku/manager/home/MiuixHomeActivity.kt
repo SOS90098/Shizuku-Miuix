@@ -37,7 +37,7 @@ import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ThemeController
 
-class MiuixHomeActivity : HomeActivity() {
+open class MiuixHomeActivity : HomeActivity() {
 
     private val homeModel: HomeViewModel by viewModels()
     private val appsModel: AppsViewModel by viewModels()
@@ -182,7 +182,7 @@ class MiuixHomeActivity : HomeActivity() {
         }.getOrNull() ?: "unknown"
         MaterialAlertDialogBuilder(this)
             .setTitle("Shizuku Miuix")
-            .setMessage("Shizuku $version\nMiuix UI 0.9.5-rc06")
+            .setMessage("Shizuku $version\nMiuix UI 0.8.0-rc05")
             .setPositiveButton(android.R.string.ok, null)
             .show()
     }

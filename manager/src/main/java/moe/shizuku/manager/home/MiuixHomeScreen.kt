@@ -150,7 +150,7 @@ fun MiuixHomeScreen(
 
                 item {
                     Text(
-                        text = "Shizuku · Miuix UI 0.9.5-rc06 测试版",
+                        text = "Shizuku · Miuix UI 0.8.0-rc05 测试版",
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 4.dp, bottom = 8.dp),
