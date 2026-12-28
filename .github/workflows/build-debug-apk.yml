@@ -8,6 +8,8 @@ on:
     paths:
       - ".github/workflows/build-debug-apk.yml"
       - "manager/src/main/java/moe/shizuku/manager/home/MiuixHome*.kt"
+      - "manager/src/main/java/moe/shizuku/manager/settings/MiuixSettings*.kt"
+      - "manager/src/main/java/moe/shizuku/manager/settings/SettingsFragment.kt"
       - "manager/src/main/java/moe/shizuku/manager/home/HomeActivity.kt"
       - "manager/src/main/java/moe/shizuku/manager/MainActivity.java"
       - "manager/src/main/AndroidManifest.xml"
@@ -49,6 +51,8 @@ jobs:
         run: |
           test -f manager/src/main/java/moe/shizuku/manager/home/MiuixHomeScreen.kt
           test -f manager/src/main/java/moe/shizuku/manager/home/MiuixHomeActivity.kt
+          test -f manager/src/main/java/moe/shizuku/manager/settings/MiuixSettingsScreen.kt
+          grep -q "MiuixSettingsScreen" manager/src/main/java/moe/shizuku/manager/settings/SettingsFragment.kt
           grep -q 'extends MiuixHomeActivity' manager/src/main/java/moe/shizuku/manager/MainActivity.java
           grep -q 'miuix-android:0.8.0-rc05' manager/build.gradle
           echo "Miuix Compose home screen is the launcher activity."
