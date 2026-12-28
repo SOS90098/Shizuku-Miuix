@@ -11,7 +11,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import moe.shizuku.manager.R
@@ -301,7 +300,6 @@ private fun SwitchRow(
         title = title,
         summary = summary,
         onClick = { if (enabled) onCheckedChange(!checked) },
-        role = Role.Switch,
         enabled = enabled,
         insideMargin = PaddingValues(horizontal = 20.dp, vertical = 15.dp),
         endActions = {
