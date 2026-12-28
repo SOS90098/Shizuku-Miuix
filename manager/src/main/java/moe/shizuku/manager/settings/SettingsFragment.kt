@@ -25,6 +25,14 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat.Type
 import androidx.lifecycle.lifecycleScope
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import top.yukonga.miuix.kmp.theme.ColorSchemeMode
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.theme.ThemeController
 import androidx.preference.*
 import androidx.preference.Preference.SummaryProvider
 import androidx.recyclerview.widget.RecyclerView
@@ -78,7 +86,10 @@ class SettingsFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedP
     private lateinit var helpPreference: Preference
     private lateinit var reportBugPreference: Preference
     private lateinit var legacyPairingPreference: TwoStatePreference
+    private lateinit var autoDisableUsbDebuggingPreference: TwoStatePreference
     private lateinit var advancedCategory: PreferenceCategory
+
+    private var miuixSettingsUiState by mutableStateOf(MiuixSettingsUiState())
 
     private lateinit var batteryOptimizationListener: ActivityResultLauncher<Intent>
     private var batteryOptimizationContinuation: CancellableContinuation<Boolean>? = null
@@ -88,6 +99,56 @@ class SettingsFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedP
             tcpModePreference.icon = maybeGetRestartIcon(KEY_TCP_MODE)
             tcpPortPreference.icon = maybeGetRestartIcon(KEY_TCP_PORT)
         }
+        refreshMiuixSettingsUi()
+    }
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        val preferenceView = super.onCreateView(inflater, container, savedInstanceState)
+        preferenceView.visibility = View.INVISIBLE
+        preferenceView.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+
+        // Keep PreferenceFragmentCompat alive as the settings behavior/dialog host, but show the
+        // actual screen through Miuix Compose instead of exposing its Material preference list.
+        val layeredContent = FrameLayout(requireContext()).apply {
+            addView(
+                preferenceView,
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                )
+            )
+        }
+
+        requireActivity().findViewById<View>(R.id.toolbar_container)?.visibility = View.GONE
+
+        val composeView = ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                val controller = androidx.compose.runtime.remember {
+                    ThemeController(ColorSchemeMode.MonetSystem)
+                }
+                MiuixTheme(controller = controller) {
+                    MiuixSettingsScreen(
+                        state = miuixSettingsUiState,
+                        onBack = { requireActivity().finish() },
+                        onSwitchChange = ::onMiuixSwitchChange,
+                        onOpenPreference = ::openMiuixPreference
+                    )
+                }
+            }
+        }
+        layeredContent.addView(
+            composeView,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
+        return layeredContent
     }
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
@@ -112,6 +173,7 @@ class SettingsFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedP
         helpPreference = findPreference(KEY_HELP)!!
         reportBugPreference = findPreference(KEY_REPORT_BUG)!!
         legacyPairingPreference = findPreference(KEY_LEGACY_PAIRING)!!
+        autoDisableUsbDebuggingPreference = findPreference(KEY_AUTO_DISABLE_USB_DEBUGGING)!!
         advancedCategory = findPreference(KEY_CATEGORY_ADVANCED)!!
 
         batteryOptimizationListener = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
@@ -320,13 +382,27 @@ class SettingsFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedP
             isVisible = !EnvironmentUtils.isTelevision()
         }
 
+        autoDisableUsbDebuggingPreference.apply {
+            isChecked = ShizukuSettings.getAutoDisableUsbDebugging()
+            setOnPreferenceChangeListener { _, newValue ->
+                if (newValue is Boolean) {
+                    ShizukuSettings.getPreferences().edit()
+                        .putBoolean(KEY_AUTO_DISABLE_USB_DEBUGGING, newValue)
+                        .apply()
+                }
+                false
+            }
+        }
+
         advancedCategory.isVisible = legacyPairingPreference.isVisible
+        refreshMiuixSettingsUi()
     }
 
     override fun onResume() {
         super.onResume()
         preferenceScreen.sharedPreferences?.registerOnSharedPreferenceChangeListener(this)
         ShizukuStateMachine.addListener(stateListener)
+        refreshMiuixSettingsUi()
     }
 
     override fun onPause() {
@@ -339,6 +415,60 @@ class SettingsFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedP
         when (key) {
             KEY_WATCHDOG -> watchdogPreference.isChecked = ShizukuSettings.isWatchdogRunning()
         }
+        refreshMiuixSettingsUi()
+    }
+
+    private fun onMiuixSwitchChange(key: String, newValue: Boolean) {
+        val preference = findPreference<Preference>(key) ?: return
+        val accepted = preference.callChangeListener(newValue)
+
+        when (key) {
+            KEY_AUTO_DISABLE_USB_DEBUGGING -> {
+                autoDisableUsbDebuggingPreference.isChecked = newValue
+            }
+            else -> if (accepted) {
+                (preference as? TwoStatePreference)?.isChecked = newValue
+            }
+        }
+        refreshMiuixSettingsUi()
+    }
+
+    private fun openMiuixPreference(key: String) {
+        findPreference<Preference>(key)?.performClick()
+        refreshMiuixSettingsUi()
+    }
+
+    private fun refreshMiuixSettingsUi() {
+        if (!::startOnBootPreference.isInitialized) return
+        miuixSettingsUiState = MiuixSettingsUiState(
+            startOnBootChecked = startOnBootPreference.isChecked,
+            startOnBootEnabled = startOnBootPreference.isEnabled,
+            startOnBootSummary = startOnBootPreference.summary?.toString()
+                .takeUnless { startOnBootPreference.isEnabled },
+            watchdogChecked = watchdogPreference.isChecked,
+            tcpModeVisible = tcpModePreference.isVisible,
+            tcpModeChecked = tcpModePreference.isChecked,
+            tcpModeEnabled = tcpModePreference.isEnabled,
+            tcpModeSummary = tcpModePreference.summary?.toString(),
+            tcpPortVisible = tcpPortPreference.isVisible,
+            tcpPortSummary = tcpPortPreference.summary?.toString(),
+            autoDisableUsbDebuggingVisible = autoDisableUsbDebuggingPreference.isVisible,
+            autoDisableUsbDebuggingChecked = autoDisableUsbDebuggingPreference.isChecked,
+            autoDisableUsbDebuggingSummary = autoDisableUsbDebuggingPreference.summary?.toString(),
+            languageSummary = languagePreference.summary?.toString(),
+            nightModeSummary = nightModePreference.summary?.toString(),
+            blackNightThemeVisible = blackNightThemePreference.isVisible,
+            blackNightThemeChecked = blackNightThemePreference.isChecked,
+            blackNightThemeSummary = blackNightThemePreference.summary?.toString(),
+            systemColorVisible = useSystemColorPreference.isVisible,
+            systemColorChecked = useSystemColorPreference.isChecked,
+            updateModeSummary = updateModePreference.summary?.toString(),
+            translationContributorsVisible = translationContributorsPreference.isVisible,
+            translationContributorsSummary = translationContributorsPreference.summary?.toString(),
+            legacyPairingVisible = legacyPairingPreference.isVisible,
+            legacyPairingChecked = legacyPairingPreference.isChecked,
+            legacyPairingSummary = legacyPairingPreference.summary?.toString(),
+        )
     }
 
     override fun onCreateRecyclerView(
