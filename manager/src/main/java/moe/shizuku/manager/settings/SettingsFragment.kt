@@ -86,7 +86,6 @@ class SettingsFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedP
     private lateinit var helpPreference: Preference
     private lateinit var reportBugPreference: Preference
     private lateinit var legacyPairingPreference: TwoStatePreference
-    private lateinit var autoDisableUsbDebuggingPreference: TwoStatePreference
     private lateinit var advancedCategory: PreferenceCategory
 
     private var miuixSettingsUiState by mutableStateOf(MiuixSettingsUiState())
@@ -173,7 +172,6 @@ class SettingsFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedP
         helpPreference = findPreference(KEY_HELP)!!
         reportBugPreference = findPreference(KEY_REPORT_BUG)!!
         legacyPairingPreference = findPreference(KEY_LEGACY_PAIRING)!!
-        autoDisableUsbDebuggingPreference = findPreference(KEY_AUTO_DISABLE_USB_DEBUGGING)!!
         advancedCategory = findPreference(KEY_CATEGORY_ADVANCED)!!
 
         batteryOptimizationListener = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
@@ -382,18 +380,6 @@ class SettingsFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedP
             isVisible = !EnvironmentUtils.isTelevision()
         }
 
-        autoDisableUsbDebuggingPreference.apply {
-            isChecked = ShizukuSettings.getAutoDisableUsbDebugging()
-            setOnPreferenceChangeListener { _, newValue ->
-                if (newValue is Boolean) {
-                    ShizukuSettings.getPreferences().edit()
-                        .putBoolean(KEY_AUTO_DISABLE_USB_DEBUGGING, newValue)
-                        .apply()
-                }
-                false
-            }
-        }
-
         advancedCategory.isVisible = legacyPairingPreference.isVisible
         refreshMiuixSettingsUi()
     }
@@ -423,9 +409,6 @@ class SettingsFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedP
         val accepted = preference.callChangeListener(newValue)
 
         when (key) {
-            KEY_AUTO_DISABLE_USB_DEBUGGING -> {
-                autoDisableUsbDebuggingPreference.isChecked = newValue
-            }
             else -> if (accepted) {
                 (preference as? TwoStatePreference)?.isChecked = newValue
             }
@@ -452,9 +435,6 @@ class SettingsFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedP
             tcpModeSummary = tcpModePreference.summary?.toString(),
             tcpPortVisible = tcpPortPreference.isVisible,
             tcpPortSummary = tcpPortPreference.summary?.toString(),
-            autoDisableUsbDebuggingVisible = autoDisableUsbDebuggingPreference.isVisible,
-            autoDisableUsbDebuggingChecked = autoDisableUsbDebuggingPreference.isChecked,
-            autoDisableUsbDebuggingSummary = autoDisableUsbDebuggingPreference.summary?.toString(),
             languageSummary = languagePreference.summary?.toString(),
             nightModeSummary = nightModePreference.summary?.toString(),
             blackNightThemeVisible = blackNightThemePreference.isVisible,
